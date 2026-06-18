@@ -1,41 +1,61 @@
-import { input } from '@inquirer/prompts';
-import OpenAI from 'openai';
-import { OPENAI_API_KEY } from './config.js';
-import { initMessage, addMessage, getMessages } from './db/messages.js';
+import { input, select } from '@inquirer/prompts';
+import { getDocumentCount, search } from './db/vectorStore.js';
+import { initKnowledgeBase } from './lib/initKnowledgeBase.js';
+import { runSearchTests } from './lib/runSearchTests.js';
 
-const client = new OpenAI({ apiKey: OPENAI_API_KEY });
+console.log('作業 3：迷你知識庫\n');
 
-// system prompt 至少 50 字
-await initMessage(
-  '你是一位日語旅遊會話小老師，專門教授旅遊常用日語，幫助學生在日本旅行時能自然交流。你的說話風格親切、簡單易懂，會舉例並附上中文翻譯，並且會補充一些文化小知識。'
-);
+if (getDocumentCount() === 0) {
+  console.log('偵測到知識庫尚未建立，將自動初始化...\n');
+  await initKnowledgeBase();
+}
 
 try {
   while (true) {
-    const userQuestion = (await input({ message: '請輸入你的問題：' })).trim();
+    const action = await select({
+      message: '請選擇功能',
+      choices: [
+        { name: '搜尋知識庫', value: 'search' },
+        { name: '執行作業測試（3 種問法）', value: 'test' },
+        { name: '重新初始化知識庫', value: 'init' },
+        { name: '離開', value: 'exit' },
+      ],
+    });
 
-    if (userQuestion === '') continue;
-    if (userQuestion.toLowerCase() === 'exit') {
-      console.log('再會~');
+    if (action === 'exit') {
+      console.log('再見！');
       break;
     }
 
-    await addMessage(userQuestion);
+    if (action === 'init') {
+      await initKnowledgeBase();
+      continue;
+    }
 
-    const response = await client.chat.completions.create({
-      model: 'gpt-5-mini',
-      messages: getMessages(), // 保留完整對話，確保記憶功能
-    });
+    if (action === 'test') {
+      await runSearchTests();
+      continue;
+    }
 
-    const content = response.choices[0].message.content;
-    console.log(content);
+    const query = (await input({ message: '請輸入搜尋問題：' })).trim();
+    if (query === '') continue;
 
-    await addMessage(content, 'assistant');
+    const results = await search(query, 3);
+
+    console.log('\n搜尋結果：');
+    for (const [index, result] of results.entries()) {
+      console.log(
+        `\n${index + 1}. ${result.title}（相似度：${result.score.toFixed(4)}）`
+      );
+      console.log(result.content);
+    }
+    console.log();
   }
 } catch (err) {
   if (err.name === 'ExitPromptError') {
-    console.log('\n再會~');
+    console.log('\n再見！');
   } else {
+    console.error('\n發生錯誤：', err.message || err);
     throw err;
   }
 }
