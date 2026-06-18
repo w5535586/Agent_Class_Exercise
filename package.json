@@ -1,13 +1,19 @@
 {
-  "name": "node-starter",
-  "private": true,
+  "name": "homework4-youbike-time-assistant",
+  "version": "0.1.0",
+  "description": "作業 4：整合 YouBike 與時間工具",
+  "type": "module",
+  "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node main.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
   },
   "dependencies": {
-    "@inquirer/prompts": "^8.5.2",
+    "@inquirer/prompts": "^8.4.3",
     "dotenv": "^17.4.2",
-    "openai": "^6.43.0",
+    "openai": "^6.38.0",
     "ora": "^9.4.0"
   }
 }
